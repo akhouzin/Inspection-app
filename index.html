@@ -1,0 +1,1265 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CP Inspection">
+<link rel="apple-touch-icon" href="logo.png">
+<link rel="apple-touch-icon" sizes="152x152" href="logo.png">
+<link rel="apple-touch-icon" sizes="167x167" href="logo.png">
+<link rel="apple-touch-icon" sizes="180x180" href="logo.png">
+<link rel="shortcut icon" href="logo.png">
+<title>Coin Prestige — Inspection</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cinzel:wght@400;600;700&family=Lato:wght@300;400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root {
+  --bg: #f4f8f4;
+  --card: #ffffff;
+  --text: #1a2a1a;
+  --text-dim: #4a4a4a;
+  --border: rgba(0,0,0,0.13);
+  --green-dark: #1a2a1a;
+  --green-mid: #edf3ed;
+  --green-light: #e2ebe2;
+  --green: #1a7a3a;
+  --red: #c0392b;
+  --orange: #e67e22;
+  --gold: #b8860b;
+  --shadow: 0 4px 20px rgba(0,0,0,0.07);
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+html, body { height:100%; }
+body {
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Lato',sans-serif;
+  display:flex;
+  flex-direction:column;
+  overflow:hidden;
+}
+
+/* ── TOP BAR ── */
+.topbar {
+  background:var(--card);
+  border-bottom:1px solid var(--border);
+  box-shadow:0 1px 12px rgba(0,0,0,0.06);
+  padding:0 28px;
+  height:62px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-shrink:0;
+  z-index:100;
+}
+.topbar-brand { display:flex; align-items:center; gap:14px; }
+.brand-text .name { font-family:'Cinzel',serif; font-size:18px; font-weight:700; color:var(--green-dark); letter-spacing:3px; }
+.brand-text .sub  { font-size:9px; letter-spacing:4px; color:var(--text-dim); text-transform:uppercase; }
+.topbar-nav { display:flex; gap:4px; }
+.nav-btn {
+  background:transparent;
+  border:1px solid transparent;
+  color:var(--text-dim);
+  font-family:'Cinzel',serif;
+  font-size:11px;
+  letter-spacing:1.5px;
+  padding:8px 22px;
+  cursor:pointer;
+  border-radius:6px;
+  transition:all 0.2s;
+  text-transform:uppercase;
+}
+.nav-btn:hover { border-color:var(--border); color:var(--text); }
+.nav-btn.active { background:var(--green-dark); color:#fff; border-color:var(--green-dark); }
+.topbar-time { font-family:'Cinzel',serif; font-size:13px; color:var(--text-dim); min-width:130px; text-align:right; }
+.live-dot { display:inline-block; width:7px; height:7px; background:var(--green); border-radius:50%; margin-right:5px; animation:pulse 1.5s infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+/* ── LAYOUT ── */
+.main { flex:1; overflow:hidden; display:flex; }
+.page { display:none; width:100%; height:100%; overflow-y:auto; padding:24px 28px; }
+.page.active { display:block; }
+
+/* ── CARDS ── */
+.card {
+  background:var(--card);
+  border-radius:12px;
+  padding:20px 22px;
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+  border:1px solid var(--border);
+}
+.card-title {
+  font-family:'Cinzel',serif;
+  font-size:10px;
+  font-weight:600;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  color:var(--green-dark);
+  margin-bottom:14px;
+}
+.card-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; }
+.card-header .card-title { margin-bottom:0; }
+
+/* ── GRID ── */
+.two-col { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+.three-col { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+@media (max-width:900px) { .two-col,.three-col { grid-template-columns:1fr; } }
+
+/* ── BUTTONS ── */
+.btn-primary {
+  background:var(--green-dark); color:#fff; border:none; border-radius:8px;
+  padding:9px 20px; font-family:'Cinzel',serif; font-size:11px; font-weight:600;
+  letter-spacing:1px; cursor:pointer; transition:opacity 0.15s; white-space:nowrap;
+}
+.btn-primary:hover { opacity:0.85; }
+.btn-primary:disabled { opacity:0.4; cursor:default; }
+.btn-secondary {
+  background:var(--card); color:var(--text-dim); border:1px solid var(--border);
+  border-radius:8px; padding:9px 20px; font-family:'Cinzel',serif; font-size:11px;
+  font-weight:600; letter-spacing:1px; cursor:pointer; transition:all 0.15s;
+}
+.btn-secondary:hover { border-color:var(--text-dim); color:var(--text); }
+.btn-danger {
+  background:#fff0f0; color:var(--red); border:1px solid rgba(192,57,43,0.2);
+  border-radius:8px; padding:9px 20px; font-family:'Cinzel',serif; font-size:11px;
+  font-weight:600; letter-spacing:1px; cursor:pointer;
+}
+.btn-sm { padding:6px 12px; font-size:10px; }
+
+/* ── PERIOD BAR ── */
+.period-bar { display:flex; gap:8px; margin-bottom:14px; }
+.period-btn {
+  flex:1; max-width:110px; padding:7px 8px; border:1px solid var(--border);
+  border-radius:8px; background:var(--card); font-family:'Cinzel',serif;
+  font-size:10px; letter-spacing:1px; color:var(--text-dim); cursor:pointer;
+  transition:all 0.15s; text-align:center;
+}
+.period-btn.active { background:var(--green-dark); color:#fff; border-color:var(--green-dark); }
+
+/* ── NAV ARROWS ── */
+.day-nav { display:flex; align-items:center; gap:12px; margin-bottom:14px; }
+.day-nav-btn {
+  background:var(--card); border:1px solid var(--border); border-radius:8px;
+  width:34px; height:34px; font-size:18px; cursor:pointer;
+  display:flex; align-items:center; justify-content:center;
+  transition:all 0.15s;
+}
+.day-nav-btn:disabled { opacity:0.3; cursor:default; }
+.day-nav-btn:not(:disabled):hover { border-color:var(--text-dim); }
+.day-label { font-family:'Cinzel',serif; font-size:13px; font-weight:600; letter-spacing:1px; }
+
+/* ── INVENTORY ROWS ── */
+.inv-row { padding:12px 0; border-bottom:1px solid var(--border); }
+.inv-row:last-child { border-bottom:none; }
+.inv-main-line { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.inv-name { font-family:'Cormorant Garamond',serif; font-size:16px; font-weight:600; }
+.inv-unit { font-size:10px; color:var(--text-dim); display:block; margin-top:1px; }
+.inv-right { display:flex; align-items:center; gap:12px; flex-shrink:0; }
+.inv-num { font-family:'Cormorant Garamond',serif; font-size:22px; font-weight:700; line-height:1; white-space:nowrap; }
+.inv-num.ok   { color:var(--green); }
+.inv-num.low  { color:var(--orange); }
+.inv-num.out  { color:var(--red); }
+.inv-num.none { color:var(--text-dim); font-size:18px; font-weight:400; }
+.inv-sub-line { font-size:11px; color:var(--text-dim); margin-top:5px; }
+.inv-val-tag  { font-size:10px; color:var(--green); font-weight:700; margin-top:2px; }
+.inv-pack-info { font-size:10px; color:var(--text-dim); margin-top:2px; text-align:right; white-space:nowrap; }
+.inv-open-btn {
+  background:var(--green-dark); color:#fff; border:none; border-radius:6px;
+  width:28px; height:28px; font-size:16px; cursor:pointer; font-weight:700;
+  display:flex; align-items:center; justify-content:center; transition:background 0.15s;
+}
+.inv-open-btn.active { background:var(--red); }
+.inv-restock-zone { border-top:1px solid var(--border); margin-top:12px; padding-top:12px; }
+.inv-restock-form { display:flex; gap:8px; align-items:stretch; flex-wrap:wrap; margin-bottom:10px; }
+.inv-rf-input {
+  padding:8px 10px; border:1px solid var(--border); border-radius:8px;
+  font-size:14px; font-family:'Lato',sans-serif; background:var(--green-mid);
+  color:var(--green-dark); min-width:0;
+}
+.inv-rf-input:focus { outline:none; border-color:var(--green-dark); }
+.inv-rf-date  { flex:1; min-width:140px; }
+.inv-rf-amt   { width:100px; text-align:center; }
+.inv-rf-price { width:100px; text-align:center; }
+.inv-hist-title { font-family:'Cinzel',serif; font-size:8px; letter-spacing:1px; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px; }
+.inv-hist-item { display:flex; align-items:center; gap:8px; padding:5px 0; border-bottom:1px solid var(--border); font-size:12px; }
+.inv-hist-item:last-child { border-bottom:none; }
+.inv-hist-date { color:var(--text-dim); flex:1; }
+.inv-hist-amt  { font-weight:700; color:var(--green-dark); }
+.inv-hist-del  { background:none; border:none; color:var(--red); cursor:pointer; font-size:15px; padding:2px 6px; }
+.inv-hist-empty { font-size:11px; color:var(--text-dim); font-style:italic; padding:4px 0; }
+
+/* ── TOTALS GRID ── */
+.totals-grid { display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px; }
+.total-cell { text-align:center; background:var(--green-mid); border-radius:10px; padding:14px; }
+.total-label { font-family:'Cinzel',serif; font-size:9px; letter-spacing:1px; color:var(--text-dim); text-transform:uppercase; margin-bottom:6px; }
+.total-val { font-family:'Cormorant Garamond',serif; font-size:26px; font-weight:700; line-height:1.1; }
+.total-sub { font-size:10px; color:var(--text-dim); margin-top:3px; }
+
+/* ── INSPECTION ── */
+.insp-status-bar {
+  background:var(--green-dark); color:#fff; border-radius:10px;
+  padding:14px 20px; margin-bottom:16px;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+}
+.insp-status-label { font-family:'Cinzel',serif; font-size:11px; letter-spacing:2px; text-transform:uppercase; opacity:0.7; }
+.insp-status-value { font-family:'Cormorant Garamond',serif; font-size:20px; font-weight:700; }
+.insp-status-meta  { font-size:11px; opacity:0.6; margin-top:2px; }
+
+.insp-form-item {
+  display:flex; align-items:center; gap:12px;
+  padding:10px 0; border-bottom:1px solid var(--border);
+}
+.insp-form-item:last-child { border-bottom:none; }
+.insp-item-info { flex:1; }
+.insp-item-name { font-family:'Cormorant Garamond',serif; font-size:15px; font-weight:600; }
+.insp-item-unit { font-size:11px; color:var(--text-dim); }
+.insp-item-expected { font-size:11px; color:var(--text-dim); margin-top:2px; }
+.insp-count-input {
+  width:90px; padding:7px 10px; border:1px solid var(--border); border-radius:8px;
+  font-size:16px; font-family:'Lato',sans-serif; text-align:center;
+  background:var(--green-mid); color:var(--green-dark); font-weight:700;
+}
+.insp-count-input:focus { outline:none; border-color:var(--green-dark); }
+.insp-diff-badge {
+  min-width:60px; text-align:center; padding:4px 8px; border-radius:6px;
+  font-size:12px; font-weight:700; white-space:nowrap; flex-shrink:0;
+}
+.insp-diff-badge.ok     { background:#e8f5e9; color:var(--green); }
+.insp-diff-badge.low    { background:#fff3e0; color:var(--orange); }
+.insp-diff-badge.bad    { background:#ffeaea; color:var(--red); }
+.insp-diff-badge.none   { background:var(--green-light); color:var(--text-dim); }
+
+/* ── INSPECTION HISTORY ── */
+.hist-insp-item {
+  border:1px solid var(--border); border-radius:10px; padding:14px 16px;
+  margin-bottom:10px; cursor:pointer; transition:box-shadow 0.15s;
+}
+.hist-insp-item:hover { box-shadow:var(--shadow); }
+.hist-insp-header { display:flex; align-items:center; justify-content:space-between; }
+.hist-insp-date { font-family:'Cinzel',serif; font-size:12px; font-weight:600; letter-spacing:1px; }
+.hist-insp-duration { font-size:11px; color:var(--text-dim); margin-top:2px; }
+.hist-insp-badges { display:flex; gap:8px; align-items:center; }
+.badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:10px; font-weight:700; letter-spacing:0.5px; }
+.badge-ok  { background:#e8f5e9; color:var(--green); }
+.badge-warn{ background:#fff3e0; color:var(--orange); }
+.badge-bad { background:#ffeaea; color:var(--red); }
+.badge-info{ background:var(--green-mid); color:var(--green-dark); }
+.hist-insp-body { margin-top:10px; display:none; }
+.hist-insp-body.open { display:block; }
+
+/* ── COMPARISON TABLE ── */
+.cmp-table { width:100%; border-collapse:collapse; font-size:13px; }
+.cmp-table th {
+  font-family:'Cinzel',serif; font-size:9px; letter-spacing:1px;
+  text-transform:uppercase; color:var(--text-dim);
+  padding:6px 8px; text-align:right; border-bottom:2px solid var(--border);
+}
+.cmp-table th:first-child { text-align:left; }
+.cmp-table td {
+  padding:8px 8px; border-bottom:1px solid var(--border);
+  vertical-align:middle;
+}
+.cmp-table tr:last-child td { border-bottom:none; }
+.cmp-table td:first-child { font-family:'Cormorant Garamond',serif; font-size:15px; font-weight:600; }
+.cmp-table td:not(:first-child) { text-align:right; font-weight:600; }
+.cmp-discrepancy.pos { color:var(--green); }
+.cmp-discrepancy.neg { color:var(--red); }
+.cmp-discrepancy.zero { color:var(--text-dim); }
+
+/* ── ALERT STRIP ── */
+.alert-strip {
+  display:flex; align-items:center; gap:10px; padding:12px 16px;
+  border-radius:8px; margin-bottom:10px; font-size:13px;
+}
+.alert-strip.warn { background:#fff3e0; border:1px solid rgba(230,126,34,0.3); color:var(--orange); }
+.alert-strip.danger{ background:#ffeaea; border:1px solid rgba(192,57,43,0.2); color:var(--red); }
+.alert-strip.info  { background:var(--green-mid); border:1px solid var(--border); color:var(--green-dark); }
+.alert-icon { font-size:18px; flex-shrink:0; }
+.alert-text { flex:1; }
+.alert-name { font-weight:700; font-family:'Cormorant Garamond',serif; font-size:15px; }
+
+/* ── EMPTY / LOADING ── */
+.empty { text-align:center; padding:40px 20px; color:var(--text-dim); font-size:14px; font-style:italic; }
+.loading { text-align:center; padding:60px; color:var(--text-dim); }
+.spinner { display:inline-block; width:24px; height:24px; border:3px solid var(--border); border-top-color:var(--green-dark); border-radius:50%; animation:spin 0.7s linear infinite; }
+@keyframes spin { to { transform:rotate(360deg); } }
+
+/* ── SECTION DIVIDER ── */
+.section-divider {
+  display:flex; align-items:center; gap:12px; margin:20px 0 14px;
+}
+.section-divider-line { flex:1; height:1px; background:var(--border); }
+.section-divider-label { font-family:'Cinzel',serif; font-size:9px; letter-spacing:2px; color:var(--text-dim); text-transform:uppercase; }
+
+/* ── MODAL ── */
+.modal-bg {
+  display:none; position:fixed; inset:0; z-index:400;
+  background:rgba(0,0,0,0.45); align-items:center; justify-content:center;
+}
+.modal-bg.open { display:flex; }
+.modal-box {
+  background:var(--card); border-radius:14px; padding:28px; max-width:440px; width:90%;
+  box-shadow:0 20px 60px rgba(0,0,0,0.2);
+}
+.modal-title { font-family:'Cinzel',serif; font-size:14px; font-weight:700; letter-spacing:2px; margin-bottom:8px; }
+.modal-sub { font-size:13px; color:var(--text-dim); margin-bottom:20px; line-height:1.5; }
+.modal-actions { display:flex; gap:10px; justify-content:flex-end; }
+textarea.inv-rf-input { resize:vertical; min-height:70px; width:100%; margin-bottom:14px; }
+
+/* ── SCROLLBARS ── */
+::-webkit-scrollbar { width:5px; height:5px; }
+::-webkit-scrollbar-track { background:transparent; }
+::-webkit-scrollbar-thumb { background:rgba(0,0,0,0.15); border-radius:4px; }
+
+/* ── BOTTOM NAV (mobile only) ── */
+.bottom-nav {
+  display:none;
+  position:fixed; bottom:0; left:0; right:0; z-index:200;
+  background:var(--card);
+  border-top:1px solid var(--border);
+  box-shadow:0 -2px 16px rgba(0,0,0,0.08);
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.bnav-tab {
+  flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:8px 4px 6px; border:none; background:transparent; cursor:pointer;
+  color:var(--text-dim); font-family:'Cinzel',serif; font-size:8px; font-weight:600;
+  letter-spacing:1px; gap:3px; transition:color 0.15s;
+  text-transform:uppercase; -webkit-tap-highlight-color:transparent;
+}
+.bnav-tab.active { color:var(--green-dark); }
+.bnav-icon { font-size:20px; line-height:1; transition:transform 0.15s; }
+.bnav-tab.active .bnav-icon { transform:scale(1.15); }
+.bnav-tab:active { opacity:0.6; }
+
+/* ── TABLE SCROLL WRAPPER ── */
+.table-scroll { overflow-x:auto; -webkit-overflow-scrolling:touch; }
+
+/* ── RESPONSIVE ── */
+@media (max-width:640px) {
+  /* Body: allow native scroll, not clip */
+  html, body { height:auto; min-height:100%; overflow:auto; }
+  body { overflow-x:hidden; }
+  .main { overflow:visible; }
+
+  /* Pages: natural flow, pad bottom for bottom nav */
+  .page { height:auto; overflow-y:visible; padding:14px 14px calc(72px + env(safe-area-inset-bottom)); }
+
+  /* Top bar: compact */
+  .topbar { padding:0 16px; height:54px; padding-top:env(safe-area-inset-top); }
+  .brand-text .name  { font-size:14px; letter-spacing:2px; }
+  .brand-text .sub   { display:none; }
+  .topbar-nav        { display:none; }    /* replaced by bottom nav */
+  .topbar-time       { font-size:11px; min-width:auto; }
+
+  /* Show bottom nav */
+  .bottom-nav { display:flex; }
+
+  /* Cards */
+  .card { padding:14px 14px; margin-bottom:12px; }
+
+  /* Two-col → single */
+  .two-col { grid-template-columns:1fr; }
+
+  /* Totals grid: keep 3-col but tighter */
+  .totals-grid { gap:8px; }
+  .total-val { font-size:20px; }
+  .total-cell { padding:10px 8px; }
+
+  /* Period bar */
+  .period-btn { max-width:none; }
+
+  /* Top controls row: stack */
+  .inv-controls { flex-direction:column; align-items:stretch; gap:8px; }
+  .inv-controls .period-bar { margin-bottom:0; }
+  .inv-controls .day-nav    { justify-content:center; }
+
+  /* Inspection status bar: stack */
+  .insp-status-bar { flex-direction:column; align-items:flex-start; gap:10px; padding:14px 16px; }
+  .insp-status-bar > div:last-child { width:100%; display:flex; gap:8px; }
+  .insp-status-bar > div:last-child button { flex:1; }
+  .insp-status-value { font-size:16px; }
+
+  /* Inspection form item */
+  .insp-form-item    { gap:8px; }
+  .insp-count-input  { width:72px; font-size:15px; }
+  .insp-diff-badge   { min-width:46px; font-size:11px; padding:4px 6px; }
+  .insp-item-expected { font-size:10px; }
+
+  /* History header: wrap */
+  .hist-insp-header  { flex-wrap:wrap; gap:6px; }
+  .hist-insp-badges  { flex-wrap:wrap; }
+  .hist-insp-date    { font-size:11px; }
+
+  /* Start zone */
+  #insp-start-zone { padding:24px 16px; }
+
+  /* Restock form: 2-col grid on small */
+  .inv-restock-form { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .inv-rf-date  { grid-column:1/-1; }
+  .inv-rf-btn   { grid-column:1/-1; }
+
+  /* Modal */
+  .modal-box { padding:20px 16px; border-radius:14px 14px 0 0; align-self:flex-end; width:100%; max-width:100%; }
+  .modal-bg.open { align-items:flex-end; }
+
+  /* Card header: wrap */
+  .card-header { flex-wrap:wrap; gap:6px; }
+
+  /* Section max-width: full on mobile */
+  #page-inventaire > div,
+  #page-inspection > div { max-width:none; }
+}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="topbar-brand">
+    <div class="brand-text">
+      <div class="name">COIN PRESTIGE</div>
+      <div class="sub">Inspection & Inventaire</div>
+    </div>
+  </div>
+  <nav class="topbar-nav">
+    <button class="nav-btn active" onclick="showPage('inventaire')">📦 Inventaire</button>
+    <button class="nav-btn" onclick="showPage('inspection')">🔍 Inspections</button>
+  </nav>
+  <div class="topbar-time">
+    <span class="live-dot"></span><span id="clock">—</span>
+  </div>
+</div>
+
+<div class="main">
+
+<!-- ══════════════════════════════════════
+     INVENTAIRE PAGE
+══════════════════════════════════════ -->
+<div class="page active" id="page-inventaire">
+  <div style="max-width:900px; margin:0 auto;">
+
+    <div class="inv-controls" style="display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
+      <div class="period-bar" style="margin-bottom:0;">
+        <button class="period-btn active" onclick="setInvPeriod('today',this)">Jour</button>
+        <button class="period-btn" onclick="setInvPeriod('week',this)">Semaine</button>
+        <button class="period-btn" onclick="setInvPeriod('month',this)">Mois</button>
+      </div>
+      <div class="day-nav" style="margin-bottom:0;">
+        <button class="day-nav-btn" id="inv-prev" onclick="changeInvOffset(1)">‹</button>
+        <div class="day-label" id="inv-period-label">—</div>
+        <button class="day-nav-btn" id="inv-next" onclick="changeInvOffset(-1)" disabled>›</button>
+      </div>
+      <button class="btn-primary btn-sm" onclick="loadData()">↻ Rafraîchir</button>
+    </div>
+
+    <!-- Bilan -->
+    <div class="card">
+      <div class="card-title">Bilan Marchandises</div>
+      <div id="inv-totals"><div class="loading"><div class="spinner"></div></div></div>
+    </div>
+
+    <!-- Stock alerts -->
+    <div id="stock-alerts"></div>
+
+    <div class="two-col">
+      <!-- Consumables -->
+      <div class="card">
+        <div class="card-title">Consommables — <span id="inv-cons-period" style="font-weight:400;color:var(--text-dim);"></span></div>
+        <div id="inv-consumables"></div>
+      </div>
+      <!-- Manual items -->
+      <div class="card">
+        <div class="card-title">Stock Manuel — <span id="inv-man-period" style="font-weight:400;color:var(--text-dim);"></span></div>
+        <div id="inv-manual"></div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     INSPECTION PAGE
+══════════════════════════════════════ -->
+<div class="page" id="page-inspection">
+  <div style="max-width:900px; margin:0 auto;">
+
+    <!-- Active inspection banner -->
+    <div id="insp-active-banner" style="display:none;"></div>
+
+    <!-- Start button -->
+    <div id="insp-start-zone" class="card" style="text-align:center; padding:32px;">
+      <div style="font-family:'Cinzel',serif; font-size:11px; letter-spacing:2px; color:var(--text-dim); margin-bottom:10px;">AUCUNE INSPECTION EN COURS</div>
+      <div style="font-family:'Cormorant Garamond',serif; font-size:18px; color:var(--text-dim); margin-bottom:20px;">Démarrez une inspection pour compter le stock actuel et le comparer avec les données système.</div>
+      <button class="btn-primary" onclick="startInspection()" style="font-size:13px; padding:12px 32px; letter-spacing:2px;">▶ Démarrer une Inspection</button>
+    </div>
+
+    <!-- Active inspection form -->
+    <div id="insp-active-form" style="display:none;">
+      <div class="insp-status-bar">
+        <div>
+          <div class="insp-status-label">Inspection en cours</div>
+          <div class="insp-status-value" id="insp-started-at">—</div>
+          <div class="insp-status-meta" id="insp-elapsed">—</div>
+        </div>
+        <div style="display:flex; gap:10px;">
+          <button class="btn-danger btn-sm" onclick="cancelInspection()">✕ Annuler</button>
+          <button class="btn-primary btn-sm" onclick="openCompleteModal()" style="background:#1a7a3a; border-color:#1a7a3a;">✓ Clôturer</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Consommables</div>
+          <span style="font-size:11px; color:var(--text-dim);">Saisissez la quantité physiquement comptée</span>
+        </div>
+        <div id="insp-form-cons"></div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Stock Manuel</div>
+        </div>
+        <div id="insp-form-manual"></div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="section-divider">
+      <div class="section-divider-line"></div>
+      <div class="section-divider-label">Historique des Inspections</div>
+      <div class="section-divider-line"></div>
+    </div>
+
+    <div id="insp-history"><div class="empty">Aucune inspection enregistrée</div></div>
+
+  </div>
+</div>
+
+</div><!-- end main -->
+
+<!-- BOTTOM NAV (mobile) -->
+<nav class="bottom-nav" id="bottom-nav">
+  <button class="bnav-tab active" id="bnav-inventaire" onclick="showPage('inventaire')">
+    <span class="bnav-icon">📦</span><span>Inventaire</span>
+  </button>
+  <button class="bnav-tab" id="bnav-inspection" onclick="showPage('inspection')">
+    <span class="bnav-icon">🔍</span><span>Inspections</span>
+  </button>
+</nav>
+
+<!-- COMPLETE MODAL -->
+<div class="modal-bg" id="complete-modal">
+  <div class="modal-box">
+    <div class="modal-title">Clôturer l'inspection</div>
+    <div class="modal-sub">Ajoutez une note optionnelle avant de sauvegarder les résultats de cette inspection.</div>
+    <textarea class="inv-rf-input" id="insp-notes" placeholder="Notes (responsable, observations, anomalies…)"></textarea>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closeCompleteModal()">Annuler</button>
+      <button class="btn-primary" onclick="completeInspection()">Sauvegarder</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// SUPABASE
+// ═══════════════════════════════════════════════════════
+const SUPABASE_URL  = 'https://egbitwgknticqavtvsiy.supabase.co';
+const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVnYml0d2drbnRpY3FhdnR2c2l5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2MDQxNzgsImV4cCI6MjA5MDE4MDE3OH0.12YsG41tTNf1M0VhHiKGgmDxBtfeYIdDDJD-KOgLATA';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+// ═══════════════════════════════════════════════════════
+// ITEM DEFINITIONS
+// ═══════════════════════════════════════════════════════
+const CONSUMABLES = [
+  { key:'water',     label:'Eau minérale 33cl',   unit:'bouteilles', packSize:12,   packUnit:'pack'    },
+  { key:'water50',   label:'Eau minérale 50cl',   unit:'bouteilles', packSize:12,   packUnit:'pack'    },
+  { key:'oulmes',    label:'Eau gazeuse Oulmes',  unit:'bouteilles', packSize:12,   packUnit:'pack'    },
+  { key:'oulmesFr',  label:'Eau Oulmes fruitées', unit:'bouteilles', packSize:12,   packUnit:'pack'    },
+  { key:'sodas',     label:'Sodas',               unit:'unités',     packSize:24,   packUnit:'pack'    },
+  { key:'coffeeG',   label:'Café',                unit:'g',          packSize:1000, packUnit:'sachet'  },
+  { key:'milkCl',    label:'Lait',                unit:'cl',         packSize:50,   packUnit:'sachet'  },
+  { key:'theG',      label:'Thé Marocain',        unit:'g',          packSize:500,  packUnit:'boîtier' },
+  { key:'sucreTHe',  label:'Sucre thé',           unit:'pcs',        packSize:36,   packUnit:'boîtier' },
+  { key:'sucreCafe', label:'Sucre café',          unit:'pcs',        packSize:225,  packUnit:'boîtier' },
+];
+const MANUAL_ITEMS = [
+  { key:'orange',   label:'Oranges',  unit:'pcs' },
+  { key:'citron',   label:'Citrons',  unit:'pcs' },
+  { key:'banane',   label:'Bananes',  unit:'pcs' },
+  { key:'pomme',    label:'Pommes',   unit:'pcs' },
+  { key:'ananas',   label:'Ananas',   unit:'pcs' },
+  { key:'mangue',   label:'Mangues',  unit:'pcs' },
+  { key:'fraise',   label:'Fraises',  unit:'g'   },
+  { key:'avocat',   label:'Avocats',  unit:'pcs' },
+  { key:'oeuf',     label:'Oeufs',    unit:'pcs' },
+  { key:'fromage',  label:'Fromage',  unit:'g'   },
+  { key:'chocolat', label:'Chocolat', unit:'g'   },
+];
+const ALL_ITEMS = [...CONSUMABLES, ...MANUAL_ITEMS];
+
+const MANUAL_KEYWORDS = {
+  orange:['orange'], citron:['citron'], banane:['banane'], pomme:['pomme'],
+  ananas:['ananas'], mangue:['mangue'], fraise:['fraise'], avocat:['avocat'],
+  oeuf:['omelette'], fromage:['fromage'], sucre:[], chocolat:['chocolat'],
+};
+const CALC_KEYS = ['water','water50','oulmes','oulmesFr','sodas','coffeeG','milkCl','theG','sucreTHe','sucreCafe'];
+
+// ═══════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════
+let menuItems  = [];
+let allOrders  = [];
+let _restocks  = {};
+let invPeriod  = 'today';
+let invOffset  = 0;
+let invOpenKey = null;
+
+// Active inspection (in memory during session)
+let activeInspection = null;
+let elapsedTimer     = null;
+
+// ═══════════════════════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════════════════════
+function getDayKey(d) { return d.toLocaleDateString('fr-MA',{year:'numeric',month:'2-digit',day:'2-digit'}); }
+function fmtMoney(n)  { return Number(n).toFixed(2); }
+function fmtNum(n)    { return n % 1 === 0 ? String(Math.round(n)) : Number(n).toFixed(1); }
+function toISODate(d) { return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function fmtDate(d)   { return d.toLocaleDateString('fr-FR',{weekday:'long',day:'2-digit',month:'long',year:'numeric'}); }
+function fmtDateShort(d){ return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'}); }
+function fmtDatetime(d) {
+  return d.toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit',year:'numeric'}) + ' ' +
+         d.toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
+}
+function fmtDuration(ms) {
+  const m = Math.floor(ms/60000);
+  const h = Math.floor(m/60);
+  if (h > 0) return `${h}h ${m%60}min`;
+  return `${m} min`;
+}
+
+function getWeekStart(date) {
+  const d = new Date(date);
+  const diff = (d.getDay()+6)%7;
+  d.setDate(d.getDate()-diff);
+  d.setHours(0,0,0,0);
+  return d;
+}
+function parseDay(key) {
+  const p = key.split('/');
+  return new Date(p[2],p[1]-1,p[0]);
+}
+
+// ═══════════════════════════════════════════════════════
+// CLOCK
+// ═══════════════════════════════════════════════════════
+function updateClock() {
+  document.getElementById('clock').textContent =
+    new Date().toLocaleTimeString('fr-MA',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateClock, 1000); updateClock();
+
+// ═══════════════════════════════════════════════════════
+// PAGE NAV
+// ═══════════════════════════════════════════════════════
+function showPage(id) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  // Desktop top nav
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const icons = {inventaire:'📦 Inventaire', inspection:'🔍 Inspections'};
+  document.querySelectorAll('.nav-btn').forEach(b => {
+    if (b.textContent.trim() === icons[id]) b.classList.add('active');
+  });
+  // Mobile bottom nav
+  document.querySelectorAll('.bnav-tab').forEach(b => b.classList.remove('active'));
+  const bnavEl = document.getElementById('bnav-'+id);
+  if (bnavEl) bnavEl.classList.add('active');
+  // Scroll to top on mobile
+  window.scrollTo(0, 0);
+  if (id === 'inspection') renderInspectionPage();
+}
+
+// ═══════════════════════════════════════════════════════
+// DATA LOADING
+// ═══════════════════════════════════════════════════════
+async function loadData() {
+  const [rRes, mRes, ordersRes] = await Promise.all([
+    sb.from('inv_restocks').select('*').order('date'),
+    sb.from('menu_items').select('*').order('id'),
+    sb.from('orders').select('*').order('time',{ascending:false}),
+  ]);
+  _restocks = {};
+  (rRes.data||[]).forEach(r => {
+    if (!_restocks[r.key]) _restocks[r.key] = [];
+    _restocks[r.key].push({id:r.id, date:r.date, amount:r.amount, price:r.price_per_unit||null});
+  });
+  if (mRes.data && mRes.data.length)
+    menuItems = mRes.data.map(i=>({id:i.id,name:i.name,cat:i.cat,price:i.price}));
+  allOrders = (ordersRes.data||[]).map(r=>({
+    num:r.num, items:r.items, total:r.total,
+    time:new Date(r.time), server:r.server||'—'
+  }));
+  renderInventaire();
+  if (document.getElementById('page-inspection').classList.contains('active'))
+    renderInspectionPage();
+}
+
+// ═══════════════════════════════════════════════════════
+// CONSUMPTION CALC
+// ═══════════════════════════════════════════════════════
+function calcConsumption(orders) {
+  const coffeeKw = ['espresso','café','cafe','nespresso','latte','cappuccino','iced','frappuccino'];
+  const milkKw   = ['lait','latte','cappuccino','creme','viennoise','chocolat','ness ness'];
+  let water=0,coffeeG=0,milkCl=0,theG=0,water50=0,oulmes=0,oulmesFr=0,sodas=0,sucreTHe=0,sucreCafe=0;
+  orders.forEach(o => {
+    o.items.forEach(item => {
+      const mi = menuItems.find(m => m.name === item.name);
+      if (!mi) return;
+      const nl = item.name.toLowerCase();
+      const hasCoffee = coffeeKw.some(k=>nl.includes(k));
+      const hasMilk   = milkKw.some(k=>nl.includes(k));
+      if (mi.cat==='Boissons Chaudes' && item.name!=='Espresso Sans eau') water += item.qty;
+      if (hasCoffee) coffeeG += item.qty*10;
+      if (hasMilk)   milkCl  += item.qty*10;
+      if (item.name==='Thé Marocain')        theG     += item.qty*5;
+      if (item.name==='Eau minérale 50CL')   water50  += item.qty;
+      if (item.name==='Eau gazeuse Oulmes')  oulmes   += item.qty;
+      if (item.name==='Eau Oulmes fruitées') oulmesFr += item.qty;
+      if (item.name==='Sodas')               sodas    += item.qty;
+      if (item.name==='Thé Marocain') sucreTHe += item.qty*1;
+      else if (item.name==='Espresso'||item.name==='Espresso Sans eau') sucreCafe += item.qty*2;
+      else if (mi.cat==='Boissons Chaudes') sucreCafe += item.qty*2;
+    });
+  });
+  return {water,coffeeG,milkCl,theG,water50,oulmes,oulmesFr,sodas,sucreTHe,sucreCafe};
+}
+
+function countSoldItems(orders, keywords) {
+  let qty=0;
+  orders.forEach(o=>o.items.forEach(i=>{
+    const nl=i.name.toLowerCase();
+    if (keywords.some(k=>nl.includes(k))) qty+=i.qty;
+  }));
+  return qty;
+}
+
+function consumedBetween(key, fromDate, toDate) {
+  const orders = allOrders.filter(o=>o.time>=fromDate&&o.time<=toDate);
+  if (CALC_KEYS.includes(key)) return calcConsumption(orders)[key]||0;
+  const kw = MANUAL_KEYWORDS[key]||[];
+  return kw.length ? countSoldItems(orders,kw) : 0;
+}
+
+// ═══════════════════════════════════════════════════════
+// RESTOCK LOGIC
+// ═══════════════════════════════════════════════════════
+function getRestocks(key) { return (_restocks[key]||[]).slice(); }
+function firstRestockDate(key) { const r=getRestocks(key); return r.length?r[0].date:null; }
+function totalRestockedUpTo(key,isoDate) { return getRestocks(key).filter(e=>e.date<=isoDate).reduce((s,e)=>s+e.amount,0); }
+function totalRestockedInRange(key,isoFrom,isoTo) { return getRestocks(key).filter(e=>e.date>=isoFrom&&e.date<=isoTo).reduce((s,e)=>s+e.amount,0); }
+
+function stockBalanceAt(key,date) {
+  const firstISO = firstRestockDate(key);
+  if (!firstISO) return 0;
+  const isoDate = toISODate(date);
+  if (isoDate<firstISO) return 0;
+  const restocked = totalRestockedUpTo(key,isoDate);
+  const firstMoment = new Date(firstISO+'T00:00:00');
+  const endOfDay = new Date(date); endOfDay.setHours(23,59,59,999);
+  return restocked - consumedBetween(key,firstMoment,endOfDay);
+}
+
+function periodStockStats(key,from,to) {
+  const firstISO = firstRestockDate(key);
+  const dayBefore = new Date(from); dayBefore.setDate(dayBefore.getDate()-1);
+  const opening = stockBalanceAt(key,dayBefore);
+  let consumed = 0;
+  if (firstISO) {
+    const firstMoment = new Date(firstISO+'T00:00:00');
+    const effectiveFrom = firstMoment>from ? firstMoment : from;
+    consumed = consumedBetween(key,effectiveFrom,to);
+  }
+  const restocked = totalRestockedInRange(key,toISODate(from),toISODate(to));
+  return {opening, consumed, restocked, current:opening+restocked-consumed};
+}
+
+function weightedAvgPrice(key) {
+  const r = getRestocks(key).filter(e=>e.price&&e.price>0);
+  if (!r.length) return null;
+  const totalAmt = r.reduce((s,e)=>s+e.amount,0);
+  const totalVal = r.reduce((s,e)=>s+e.amount*e.price,0);
+  return totalAmt>0 ? totalVal/totalAmt : null;
+}
+
+async function addRestock(key,dateStr,amount,price) {
+  amount = parseFloat(amount);
+  if (!amount||amount<=0) return;
+  price = parseFloat(price)||null;
+  const id = Date.now().toString();
+  const row = {id, key, date:dateStr, amount};
+  if (price) row.price_per_unit = price;
+  const {error} = await sb.from('inv_restocks').insert(row);
+  if (error) { console.error('addRestock:',error.message); return; }
+  if (!_restocks[key]) _restocks[key]=[];
+  _restocks[key].push({id,date:dateStr,amount,price});
+  _restocks[key].sort((a,b)=>a.date.localeCompare(b.date));
+  renderInventaire();
+}
+async function deleteRestock(key,id) {
+  await sb.from('inv_restocks').delete().eq('id',id);
+  if (_restocks[key]) _restocks[key]=_restocks[key].filter(e=>e.id!==id);
+  renderInventaire();
+}
+async function submitRestock(key) {
+  const di = document.getElementById('inv-rf-date-'+key);
+  const ai = document.getElementById('inv-rf-amt-'+key);
+  const pi = document.getElementById('inv-rf-price-'+key);
+  const amount = parseFloat(ai?ai.value:0);
+  if (!amount||amount<=0) { if (ai) ai.focus(); return; }
+  const dateStr = di?di.value:toISODate(new Date());
+  await addRestock(key,dateStr,amount,pi?pi.value:'');
+  if (ai) ai.value='';
+  if (pi) pi.value='';
+}
+function toggleInvForm(key) {
+  invOpenKey = invOpenKey===key ? null : key;
+  renderInventaire();
+}
+
+// ═══════════════════════════════════════════════════════
+// PERIOD BOUNDS
+// ═══════════════════════════════════════════════════════
+function getInvPeriodBounds() {
+  const now = new Date();
+  if (invPeriod==='today') {
+    const d = new Date(now); d.setDate(d.getDate()-invOffset); d.setHours(0,0,0,0);
+    const end = new Date(d); end.setHours(23,59,59,999);
+    const label = invOffset===0 ? "Aujourd'hui" : fmtDate(d);
+    return {from:d,to:end,label};
+  } else if (invPeriod==='week') {
+    const currentMon = getWeekStart(now);
+    const weekMon = new Date(currentMon); weekMon.setDate(weekMon.getDate()-invOffset*7);
+    const weekSun = new Date(weekMon); weekSun.setDate(weekSun.getDate()+6); weekSun.setHours(23,59,59,999);
+    return {from:weekMon, to:weekSun, label:`${fmtDateShort(weekMon)} – ${fmtDateShort(weekSun)}`};
+  } else {
+    const y=now.getFullYear(), m=now.getMonth()-invOffset;
+    const from=new Date(y,m,1), to=new Date(y,m+1,0,23,59,59,999);
+    const raw=from.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
+    return {from,to, label:raw.charAt(0).toUpperCase()+raw.slice(1)};
+  }
+}
+function setInvPeriod(period,btn) {
+  invPeriod=period; invOffset=0;
+  document.querySelectorAll('.period-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  renderInventaire();
+}
+function changeInvOffset(dir) {
+  invOffset=Math.max(0,invOffset+dir);
+  renderInventaire();
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER INVENTAIRE
+// ═══════════════════════════════════════════════════════
+function renderInventaire() {
+  const bounds = getInvPeriodBounds();
+  document.getElementById('inv-period-label').textContent = bounds.label;
+  document.getElementById('inv-next').disabled = invOffset<=0;
+  document.getElementById('inv-cons-period').textContent = bounds.label;
+  document.getElementById('inv-man-period').textContent  = bounds.label;
+  const {from,to} = bounds;
+  const todayISO = toISODate(new Date());
+
+  function buildInvRow(key,label,unit,packSize,packUnit) {
+    const stats   = periodStockStats(key,from,to);
+    const hasData = firstRestockDate(key)!==null;
+    const openDisp= hasData ? fmtNum(Math.max(0,stats.opening)) : '—';
+    const currDisp= hasData ? fmtNum(Math.max(0,stats.current)) : '—';
+    const currCls = !hasData ? 'none' : stats.current<=0 ? 'out' : stats.current<stats.opening*0.2+1 ? 'low' : 'ok';
+    const consDisp= fmtNum(stats.consumed);
+    const isOpen  = invOpenKey===key;
+    const restocks= getRestocks(key).slice().reverse();
+    const avgPrice= weightedAvgPrice(key);
+    const currVal = (avgPrice&&hasData)?Math.max(0,stats.current)*avgPrice:null;
+    const consVal = (avgPrice&&hasData)?stats.consumed*avgPrice:null;
+    const histHtml= restocks.length
+      ? restocks.map(e=>`
+          <div class="inv-hist-item">
+            <span class="inv-hist-date">${e.date}</span>
+            <span class="inv-hist-amt">+${fmtNum(e.amount)} <span style="font-size:10px;font-weight:400;">${unit}</span>${e.price?` · <span style="font-size:10px;color:var(--green);">${fmtMoney(e.price)} Dhs/${unit}</span>`:''}</span>
+            <button class="inv-hist-del" onclick="deleteRestock('${key}','${e.id}')">✕</button>
+          </div>`).join('')
+      : `<div class="inv-hist-empty">Aucun réapprovisionnement</div>`;
+    return `
+      <div class="inv-row">
+        <div class="inv-main-line">
+          <div class="inv-name">${label}<span class="inv-unit">${unit}</span></div>
+          <div class="inv-right">
+            <div style="text-align:right;">
+              <span class="inv-num ${currCls}">${currDisp}</span>
+              ${currVal!==null?`<div class="inv-val-tag">≈ ${fmtMoney(currVal)} Dhs</div>`:''}
+              ${(()=>{
+                if(!packSize||!hasData) return '';
+                const curr=Math.max(0,stats.current);
+                const full=Math.floor(curr/packSize), rem=Math.round(curr%packSize);
+                return `<div class="inv-pack-info">${rem>0?`${full} ${packUnit} + ${rem} ${unit}`:`${full} ${packUnit}`}</div>`;
+              })()}
+            </div>
+            <button class="inv-open-btn${isOpen?' active':''}" onclick="toggleInvForm('${key}')">${isOpen?'✕':'+'}</button>
+          </div>
+        </div>
+        <div class="inv-sub-line">${hasData
+          ?`Ouverture : ${openDisp} &nbsp;·&nbsp; Consommé : <span style="color:var(--red);font-weight:700;">${consDisp}</span>${consVal!==null?` <span style="color:var(--red);font-size:10px;">(≈ ${fmtMoney(consVal)} Dhs)</span>`:''}`
+          :'Appuyez sur <b>+</b> pour enregistrer un réapprovisionnement'}</div>
+        ${isOpen?`
+        <div class="inv-restock-zone">
+          <div class="inv-restock-form">
+            <input class="inv-rf-input inv-rf-date" type="date" id="inv-rf-date-${key}" value="${todayISO}">
+            <input class="inv-rf-input inv-rf-amt"  type="number" min="0.1" step="any" id="inv-rf-amt-${key}"   placeholder="Quantité">
+            <input class="inv-rf-input inv-rf-price" type="number" min="0"  step="any" id="inv-rf-price-${key}" placeholder="Prix/unité">
+            <button class="btn-primary btn-sm" onclick="submitRestock('${key}')">Ajouter</button>
+          </div>
+          ${restocks.length?'<div class="inv-hist-title">Historique des réappros</div>':''}
+          ${histHtml}
+        </div>`:'' }
+      </div>`;
+  }
+
+  document.getElementById('inv-consumables').innerHTML = CONSUMABLES.map(c=>buildInvRow(c.key,c.label,c.unit,c.packSize,c.packUnit)).join('');
+  document.getElementById('inv-manual').innerHTML      = MANUAL_ITEMS.map(m=>buildInvRow(m.key,m.label,m.unit)).join('');
+
+  // Bilan
+  const allKeys = [...CONSUMABLES.map(c=>c.key), ...MANUAL_ITEMS.map(m=>m.key)];
+  let totalAchete=0,totalCons=0,totalLeft=0,hasAny=false;
+  allKeys.forEach(key=>{
+    const avg=weightedAvgPrice(key); if(!avg) return; hasAny=true;
+    getRestocks(key).forEach(e=>{ totalAchete+=(e.price&&e.price>0?e.price:avg)*e.amount; });
+    const stats=periodStockStats(key,from,to);
+    totalCons+=Math.max(0,stats.consumed)*avg;
+    totalLeft+=Math.max(0,stats.current)*avg;
+  });
+  document.getElementById('inv-totals').innerHTML = hasAny ? `
+    <div class="totals-grid">
+      <div class="total-cell">
+        <div class="total-label">Total Acheté</div>
+        <div class="total-val">${fmtMoney(totalAchete)}</div>
+        <div class="total-sub">Dhs</div>
+      </div>
+      <div class="total-cell">
+        <div class="total-label">Consommé</div>
+        <div class="total-val" style="color:var(--red);">${fmtMoney(totalCons)}</div>
+        <div class="total-sub">Dhs</div>
+      </div>
+      <div class="total-cell">
+        <div class="total-label">En Stock</div>
+        <div class="total-val" style="color:var(--green);">${fmtMoney(totalLeft)}</div>
+        <div class="total-sub">Dhs</div>
+      </div>
+    </div>` : '<div class="empty" style="padding:10px 0;">Ajoutez des prix lors des réapprovisionnements pour voir le bilan</div>';
+
+  // Alerts
+  const alerts = [];
+  const now = new Date();
+  allKeys.forEach(key=>{
+    const item = ALL_ITEMS.find(i=>i.key===key);
+    if (!item) return;
+    const hasData = firstRestockDate(key)!==null;
+    if (!hasData) return;
+    const stock = stockBalanceAt(key,now);
+    if (stock<=0) alerts.push({level:'danger',icon:'🚨',label:item.label,unit:item.unit,stock,msg:`Rupture de stock`});
+    else if (stock<(item.packSize||10)*0.5) alerts.push({level:'warn',icon:'⚠️',label:item.label,unit:item.unit,stock,msg:`Stock faible : ${fmtNum(stock)} ${item.unit}`});
+  });
+  document.getElementById('stock-alerts').innerHTML = alerts.length
+    ? alerts.map(a=>`<div class="alert-strip ${a.level}"><span class="alert-icon">${a.icon}</span><div class="alert-text"><span class="alert-name">${a.label}</span> — ${a.msg}</div></div>`).join('')
+    : '';
+}
+
+// ═══════════════════════════════════════════════════════
+// INSPECTIONS — localStorage persistence
+// ═══════════════════════════════════════════════════════
+const LS_KEY = 'cp_inspections';
+
+function loadInspections() {
+  try { return JSON.parse(localStorage.getItem(LS_KEY)||'[]'); } catch { return []; }
+}
+function saveInspections(arr) {
+  localStorage.setItem(LS_KEY, JSON.stringify(arr));
+}
+function getLastCompletedInspection() {
+  const all = loadInspections().filter(i=>i.completedAt);
+  return all.length ? all[all.length-1] : null;
+}
+
+// ═══════════════════════════════════════════════════════
+// START / CANCEL / COMPLETE INSPECTION
+// ═══════════════════════════════════════════════════════
+function startInspection() {
+  const now = new Date();
+  // Pre-fill expected values from current stock balance
+  const items = {};
+  ALL_ITEMS.forEach(item=>{
+    const stock = stockBalanceAt(item.key,now);
+    items[item.key] = { label:item.label, unit:item.unit, expected: Math.max(0,Math.round(stock*10)/10), counted:null };
+  });
+  activeInspection = { id:Date.now().toString(), startedAt:now.toISOString(), items };
+  renderInspectionPage();
+}
+
+function cancelInspection() {
+  if (!confirm('Annuler l\'inspection en cours ? Les données saisies seront perdues.')) return;
+  activeInspection = null;
+  clearInterval(elapsedTimer); elapsedTimer=null;
+  renderInspectionPage();
+}
+
+function openCompleteModal() {
+  document.getElementById('insp-notes').value = '';
+  document.getElementById('complete-modal').classList.add('open');
+}
+function closeCompleteModal() {
+  document.getElementById('complete-modal').classList.remove('open');
+}
+
+function completeInspection() {
+  if (!activeInspection) return;
+  // Read all counted values from inputs
+  ALL_ITEMS.forEach(item=>{
+    const inp = document.getElementById('insp-count-'+item.key);
+    if (inp && inp.value !== '') activeInspection.items[item.key].counted = parseFloat(inp.value);
+  });
+  activeInspection.completedAt = new Date().toISOString();
+  activeInspection.notes = document.getElementById('insp-notes').value.trim();
+  const all = loadInspections();
+  all.push(activeInspection);
+  saveInspections(all);
+  closeCompleteModal();
+  activeInspection = null;
+  clearInterval(elapsedTimer); elapsedTimer=null;
+  renderInspectionPage();
+}
+
+// Delete an inspection
+function deleteInspection(id) {
+  if (!confirm('Supprimer cette inspection ?')) return;
+  const all = loadInspections().filter(i=>i.id!==id);
+  saveInspections(all);
+  renderInspectionPage();
+}
+
+// Toggle history item details
+function toggleInspDetail(id) {
+  const body = document.getElementById('insp-detail-'+id);
+  if (body) body.classList.toggle('open');
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER INSPECTION PAGE
+// ═══════════════════════════════════════════════════════
+function renderInspectionPage() {
+  const startZone  = document.getElementById('insp-start-zone');
+  const activeForm = document.getElementById('insp-active-form');
+  const banner     = document.getElementById('insp-active-banner');
+
+  if (activeInspection) {
+    startZone.style.display  = 'none';
+    activeForm.style.display = 'block';
+    banner.style.display     = 'none';
+
+    // Elapsed timer
+    clearInterval(elapsedTimer);
+    function updateElapsed() {
+      const started = new Date(activeInspection.startedAt);
+      document.getElementById('insp-started-at').textContent = fmtDatetime(started);
+      document.getElementById('insp-elapsed').textContent    = 'Durée : '+fmtDuration(Date.now()-started.getTime());
+    }
+    updateElapsed();
+    elapsedTimer = setInterval(updateElapsed, 30000);
+
+    // Build forms
+    const lastInsp = getLastCompletedInspection();
+    function buildInspItem(item) {
+      const data = activeInspection.items[item.key]||{};
+      const expected  = data.expected != null ? fmtNum(data.expected) : '—';
+      const lastCount = lastInsp && lastInsp.items[item.key]?.counted != null
+        ? fmtNum(lastInsp.items[item.key].counted) : null;
+      // compute diff if value entered
+      const currentVal = data.counted;
+      let diffHtml = '<span class="insp-diff-badge none">—</span>';
+      if (currentVal != null && data.expected != null) {
+        const diff = currentVal - data.expected;
+        const cls  = diff >= 0 ? 'ok' : Math.abs(diff)< data.expected*0.15+1 ? 'low' : 'bad';
+        const sign = diff >= 0 ? '+' : '';
+        diffHtml = `<span class="insp-diff-badge ${cls}">${sign}${fmtNum(diff)}</span>`;
+      }
+      return `
+        <div class="insp-form-item">
+          <div class="insp-item-info">
+            <div class="insp-item-name">${item.label}</div>
+            <div class="insp-item-unit">${item.unit}</div>
+            <div class="insp-item-expected">Système : <b>${expected}</b>${lastCount!==null?` &nbsp;·&nbsp; Dernière inspection : <b>${lastCount}</b>`:''}</div>
+          </div>
+          <input
+            class="insp-count-input"
+            id="insp-count-${item.key}"
+            type="number" min="0" step="any"
+            placeholder="Compter…"
+            value="${data.counted!=null?data.counted:''}"
+            oninput="liveUpdateDiff('${item.key}',this.value)"
+          >
+          <span id="insp-diff-${item.key}">${diffHtml}</span>
+        </div>`;
+    }
+    document.getElementById('insp-form-cons').innerHTML   = CONSUMABLES.map(buildInspItem).join('');
+    document.getElementById('insp-form-manual').innerHTML = MANUAL_ITEMS.map(buildInspItem).join('');
+
+  } else {
+    startZone.style.display  = 'block';
+    activeForm.style.display = 'none';
+    banner.style.display     = 'none';
+    clearInterval(elapsedTimer); elapsedTimer=null;
+  }
+
+  // Render history
+  renderInspectionHistory();
+}
+
+function liveUpdateDiff(key, rawVal) {
+  if (!activeInspection || !activeInspection.items[key]) return;
+  const val = parseFloat(rawVal);
+  activeInspection.items[key].counted = isNaN(val) ? null : val;
+  const data = activeInspection.items[key];
+  const el   = document.getElementById('insp-diff-'+key);
+  if (!el) return;
+  if (data.counted==null || data.expected==null) { el.innerHTML='<span class="insp-diff-badge none">—</span>'; return; }
+  const diff = data.counted - data.expected;
+  const cls  = diff>=0?'ok': Math.abs(diff)<data.expected*0.15+1?'low':'bad';
+  const sign = diff>=0?'+':'';
+  el.innerHTML = `<span class="insp-diff-badge ${cls}">${sign}${fmtNum(diff)}</span>`;
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER HISTORY
+// ═══════════════════════════════════════════════════════
+function renderInspectionHistory() {
+  const all = loadInspections().filter(i=>i.completedAt).slice().reverse();
+  const container = document.getElementById('insp-history');
+  if (!all.length) { container.innerHTML='<div class="empty">Aucune inspection complétée</div>'; return; }
+
+  container.innerHTML = all.map((insp,idx)=>{
+    const prev     = all[idx+1] || null; // next in reversed array = chronologically previous
+    const started  = new Date(insp.startedAt);
+    const completed= new Date(insp.completedAt);
+    const duration = fmtDuration(completed-started);
+
+    // Count anomalies
+    let lowCount=0, badCount=0, okCount=0;
+    const rows = ALL_ITEMS.map(item=>{
+      const d = insp.items[item.key];
+      if (!d||d.counted==null) return null;
+      const diff = d.counted - (d.expected||0);
+      const cls  = diff>=0?'ok': Math.abs(diff)<(d.expected||0)*0.15+1?'low':'bad';
+      if (cls==='ok') okCount++;
+      else if (cls==='low') lowCount++;
+      else badCount++;
+      return {item,d,diff,cls};
+    }).filter(Boolean);
+
+    const badgeCls = badCount>0?'badge-bad': lowCount>0?'badge-warn':'badge-ok';
+    const badgeTxt = badCount>0?`${badCount} écart(s) critiques`: lowCount>0?`${lowCount} écart(s) mineurs`:'RAS';
+
+    // Comparison table vs prev inspection
+    let cmpHtml = '';
+    if (prev) {
+      cmpHtml = `
+        <div style="margin-top:14px;">
+          <div style="font-family:'Cinzel',serif;font-size:9px;letter-spacing:1.5px;color:var(--text-dim);text-transform:uppercase;margin-bottom:8px;">
+            Comparaison avec l'inspection précédente (${fmtDatetime(new Date(prev.completedAt))})
+          </div>
+          <div class="table-scroll"><table class="cmp-table">
+            <thead>
+              <tr>
+                <th>Article</th>
+                <th>Précédent</th>
+                <th>Actuel</th>
+                <th>Δ Comptage</th>
+                <th>Consommé (système)</th>
+                <th>Écart</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${ALL_ITEMS.map(item=>{
+                const cur  = insp.items[item.key];
+                const prv  = prev.items[item.key];
+                if (!cur||cur.counted==null||!prv||prv.counted==null) return '';
+                const prevStarted = new Date(prev.startedAt);
+                const curStarted  = new Date(insp.startedAt);
+                const sysConsumed = consumedBetween(item.key, prevStarted, curStarted);
+                const restocked   = totalRestockedInRange(item.key, toISODate(prevStarted), toISODate(curStarted));
+                const expectedCur = prv.counted + restocked - sysConsumed;
+                const discrepancy = cur.counted - expectedCur;
+                const diffCount   = cur.counted - prv.counted;
+                const disCls      = discrepancy>=0?'pos': Math.abs(discrepancy)<(expectedCur||1)*0.1+1?'zero':'neg';
+                const sign = v => v>=0?`+${fmtNum(v)}`:fmtNum(v);
+                return `<tr>
+                  <td>${item.label} <span style="font-size:10px;color:var(--text-dim);">${item.unit}</span></td>
+                  <td>${fmtNum(prv.counted)}</td>
+                  <td>${fmtNum(cur.counted)}</td>
+                  <td style="color:${diffCount>=0?'var(--green)':'var(--red)'};">${sign(diffCount)}</td>
+                  <td style="color:var(--text-dim);">${fmtNum(sysConsumed)}${restocked>0?` <span style="color:var(--green);font-size:10px;">(+${fmtNum(restocked)} réappro)</span>`:''}</td>
+                  <td class="cmp-discrepancy ${disCls}">${sign(discrepancy)}</td>
+                </tr>`;
+              }).filter(Boolean).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--text-dim);font-style:italic;font-size:12px;">Données insuffisantes pour comparer</td></tr>'}
+            </tbody>
+          </table></div>
+        </div>`;
+    }
+
+    // Row summary for single inspection
+    const rowHtml = rows.length ? `
+      <div class="table-scroll"><table class="cmp-table" style="margin-top:12px;">
+        <thead><tr><th>Article</th><th>Système</th><th>Compté</th><th>Écart</th></tr></thead>
+        <tbody>
+          ${rows.map(({item,d,diff,cls})=>`
+            <tr>
+              <td>${item.label} <span style="font-size:10px;color:var(--text-dim);">${item.unit}</span></td>
+              <td style="color:var(--text-dim);">${d.expected!=null?fmtNum(d.expected):'—'}</td>
+              <td>${fmtNum(d.counted)}</td>
+              <td class="cmp-discrepancy ${diff>=0?'pos':Math.abs(diff)<(d.expected||1)*0.15+1?'zero':'neg'}">${diff>=0?'+':''}${fmtNum(diff)}</td>
+            </tr>`).join('')}
+        </tbody>
+      </table></div>` : '';
+
+    return `
+      <div class="hist-insp-item" onclick="toggleInspDetail('${insp.id}')">
+        <div class="hist-insp-header">
+          <div>
+            <div class="hist-insp-date">${fmtDatetime(started)}</div>
+            <div class="hist-insp-duration">Durée : ${duration}${insp.notes?` &nbsp;·&nbsp; ${insp.notes}`:''}</div>
+          </div>
+          <div class="hist-insp-badges">
+            <span class="badge ${badgeCls}">${badgeTxt}</span>
+            <span class="badge badge-info">${okCount} OK</span>
+            <button onclick="event.stopPropagation();deleteInspection('${insp.id}')" style="background:none;border:none;color:var(--red);cursor:pointer;font-size:14px;padding:4px;">✕</button>
+          </div>
+        </div>
+        <div class="hist-insp-body" id="insp-detail-${insp.id}">
+          ${rowHtml}
+          ${cmpHtml}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+loadData();
+</script>
+</body>
+</html>
